@@ -1,3 +1,4 @@
+mod contract;
 mod css;
 mod site;
 #[cfg(test)]
@@ -110,6 +111,10 @@ pub fn run(args: Args) -> u8 {
         eprintln!("{} has no {BUILD}", ultrahand.display());
         return 2;
     }
+    if let Err(error) = contract::check_canvas(&ultrahand) {
+        eprintln!("{error}");
+        return 3;
+    }
     let pages = match read_pages(&dir, &args.exclude) {
         Ok(pages) if !pages.is_empty() => pages,
         Ok(_) => {
@@ -135,7 +140,11 @@ pub fn run(args: Args) -> u8 {
         Ok(()) => 0,
         Err(error) => {
             eprintln!("{error}");
-            1
+            if error.starts_with(contract::BROKEN) {
+                3
+            } else {
+                1
+            }
         }
     }
 }
@@ -157,10 +166,17 @@ fn write_preview(
     fs::create_dir_all(out).map_err(|error| format!("can't make {}: {error}", out.display()))?;
     let screen = write("screen.html", &preview.screen)?;
     let head = write("head.html", &preview.head)?;
-    let config_text = serde_json::to_string_pretty(&config(&preview.title)).unwrap_or_default();
+    let config_value = config(&preview.title);
+    let config_text = serde_json::to_string_pretty(&config_value).unwrap_or_default();
     let config = write("config.json", &config_text)?;
     let index = out.join("index.html");
-    let status = Command::new("node")
+    let _ = fs::remove_file(&index);
+    let ultrahand = build
+        .parent()
+        .and_then(Path::parent)
+        .and_then(Path::parent)
+        .unwrap_or(build);
+    let output = Command::new("node")
         .arg(build)
         .arg("--config")
         .arg(&config)
@@ -172,22 +188,38 @@ fn write_preview(
         .arg(&preview.title)
         .arg("--out")
         .arg(&index)
-        .status()
+        .output()
         .map_err(|error| format!("can't run node, which builds the canvas: {error}"))?;
-    if !status.success() {
-        return Err("The canvas build failed (see above)".to_string());
+    let stderr = String::from_utf8_lossy(&output.stderr);
+    let checked = if output.status.success() {
+        let page = fs::read_to_string(&index).unwrap_or_default();
+        contract::check_warnings(ultrahand, &stderr)
+            .and_then(|()| contract::check_page(ultrahand, &page, &config_value, &preview.screens))
+    } else {
+        Err(format!(
+            "{}: ultrahand {}'s canvas build failed:\n{}No preview was published.",
+            contract::BROKEN,
+            contract::version(ultrahand),
+            stderr
+        ))
+    };
+    if let Err(error) = checked {
+        let _ = fs::remove_file(&index);
+        return Err(error);
     }
     let bytes = fs::metadata(&index).map(|meta| meta.len()).unwrap_or(0);
     for note in &preview.notes {
         println!("note: {note}");
     }
     println!(
-        "{} pages in {} ({:.1} MiB)",
-        preview.screens,
+        "{} pages in {} ({:.1} MiB), built with ultrahand {}",
+        preview.screens.len(),
         index.display(),
-        bytes as f64 / 1024.0 / 1024.0
+        bytes as f64 / 1024.0 / 1024.0,
+        contract::version(ultrahand)
     );
     if bytes > MAX_BYTES {
+        let _ = fs::remove_file(&index);
         return Err(
             "That's over the 16 MiB an artifact can hold. Use smaller images, or leave sections out with --exclude".to_string(),
         );

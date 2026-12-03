@@ -141,12 +141,17 @@ for looking: the audit and the review still check the built site.
 When the owner says they left notes, read the artifact's `uh-notes` collection. Each note names
 the screen, the frame size and the element, and a change it asks for starts a new round.
 
-Without ultrahand, skip this step. If `beedle preview` fails, say so in the report.
+Without ultrahand, skip this step.
+
+If it fails with `PREVIEW BROKEN` (exit code 3), the installed ultrahand and beedle no longer
+agree. Don't work round it: don't edit the canvas page, build one by hand, or publish an old
+preview. Put the whole message at the top of the report, word for word, and say that the page
+itself is fine but the preview is off until beedle or ultrahand is updated to match.
 
 ## 9. Report
 
 Say what you built, the type and state, the verdict, and what the review found, fixed and left
-open, with its cost. Give the preview link if you made one.
+open, with its cost. Give the preview link if you made one. If the preview broke, lead with that.
 
 If the verdict is *Can't ship until a person acts*, lead with that: the page isn't ready, who must
 do what, and what the next round will check once they have. Never soften it to "nearly done".
