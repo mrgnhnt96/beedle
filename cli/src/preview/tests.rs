@@ -2,8 +2,8 @@ use std::fs;
 use std::path::Path;
 
 use super::css::{Media, Rewriter, media_to_container, replace_roots, viewport_units};
-use super::find_ultrahand;
 use super::site::{convert, remove_attr, screen_id, set_attr};
+use super::{contract, find_ultrahand};
 use crate::audit::read_pages;
 
 const SPOTTER: &str = concat!(
@@ -163,7 +163,7 @@ fn the_spotter_site_becomes_one_screen_per_page() {
     let preview = convert(root, read_pages(root, &[]).unwrap(), None);
     let screen = &preview.screen;
     assert_eq!(preview.title, "Spotter");
-    assert_eq!(preview.screens, 3);
+    assert_eq!(preview.screens, ["home", "privacy", "404"]);
     let home = screen.find("data-screen=\"home\"").unwrap();
     let privacy = screen.find("data-screen=\"privacy\"").unwrap();
     let missing = screen.find("data-screen=\"404\"").unwrap();
@@ -218,4 +218,82 @@ fn ultrahand_is_found_in_the_plugin_list() {
     fs::write(list.join("installed_plugins.json"), json).unwrap();
     assert_eq!(find_ultrahand(home.path()), Some(plugin));
     assert_eq!(find_ultrahand(Path::new("/nonexistent")), None);
+}
+
+fn fake_canvas(dir: &Path, drop: &str) {
+    let canvas = dir.join("shared/canvas");
+    fs::create_dir_all(&canvas).unwrap();
+    let runtime = "'uh-screen' uh-config ultrahandSetup [data-screen] [data-nav] container: screen \
+                   data-scheme toast: minTarget extraChecks initialPreset limits cfg.device p.window";
+    let build = "opt.head opt.screen opt.config opt.out";
+    fs::write(canvas.join("canvas.html"), runtime.replace(drop, "")).unwrap();
+    fs::write(canvas.join("build.mjs"), build.replace(drop, "")).unwrap();
+    fs::create_dir_all(dir.join(".claude-plugin")).unwrap();
+    fs::write(
+        dir.join(".claude-plugin/plugin.json"),
+        r#"{"version":"9.9.9"}"#,
+    )
+    .unwrap();
+}
+
+#[test]
+fn a_canvas_with_every_part_passes() {
+    let dir = tempfile::tempdir().unwrap();
+    fake_canvas(dir.path(), "@nothing@");
+    assert!(contract::check_canvas(dir.path()).is_ok());
+}
+
+#[test]
+fn a_canvas_missing_a_part_fails_loudly_and_names_it() {
+    let dir = tempfile::tempdir().unwrap();
+    fake_canvas(dir.path(), "ultrahandSetup");
+    let error = contract::check_canvas(dir.path()).unwrap_err();
+    assert!(
+        error.starts_with("PREVIEW BROKEN: ultrahand 9.9.9"),
+        "{error}"
+    );
+    assert!(error.contains("window.ultrahandSetup is missing from shared/canvas/canvas.html"));
+}
+
+#[test]
+fn a_renamed_build_option_fails() {
+    let dir = tempfile::tempdir().unwrap();
+    fake_canvas(dir.path(), "opt.head");
+    let error = contract::check_canvas(dir.path()).unwrap_err();
+    assert!(error.contains("--head option is missing from shared/canvas/build.mjs"));
+}
+
+fn page(config: &str, screens: &str) -> String {
+    format!(
+        "<script type=\"application/json\" id=\"uh-config\">\n{config}\n</script>{screens}\
+         <script>window.ultrahandSetup = function (canvas) {{}}</script>"
+    )
+}
+
+#[test]
+fn a_page_that_kept_everything_passes() {
+    let config = serde_json::json!({ "title": "T", "minTarget": 24 });
+    let built = page(&config.to_string(), "<section data-screen=\"home\">");
+    assert!(contract::check_page(Path::new("/x"), &built, &config, &["home".into()]).is_ok());
+}
+
+#[test]
+fn a_page_that_dropped_config_or_screens_fails() {
+    let config = serde_json::json!({ "title": "T", "minTarget": 24 });
+    let built = page(r#"{"title":"T"}"#, "<section data-screen=\"home\">");
+    let ids = ["home".to_string(), "privacy".to_string()];
+    let error = contract::check_page(Path::new("/x"), &built, &config, &ids).unwrap_err();
+    assert!(error.starts_with("PREVIEW BROKEN"));
+    assert!(error.contains("dropped \"minTarget\""));
+    assert!(error.contains("lost the screen \"privacy\""));
+    let error = contract::check_page(Path::new("/x"), "<html>", &config, &[]).unwrap_err();
+    assert!(error.contains("no readable uh-config block"));
+}
+
+#[test]
+fn any_build_warning_fails() {
+    assert!(contract::check_warnings(Path::new("/x"), "\n").is_ok());
+    let error =
+        contract::check_warnings(Path::new("/x"), "warning: fetch() won't work\n").unwrap_err();
+    assert!(error.contains("the build said: warning: fetch() won't work"));
 }

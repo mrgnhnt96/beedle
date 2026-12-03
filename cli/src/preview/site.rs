@@ -46,7 +46,7 @@ pub struct Preview {
     pub screen: String,
     pub head: String,
     pub title: String,
-    pub screens: usize,
+    pub screens: Vec<String>,
     pub notes: BTreeSet<String>,
 }
 
@@ -230,7 +230,7 @@ pub fn convert(root: &Path, pages: Vec<(String, String)>, title: Option<String>)
         ),
         head: head_html,
         title,
-        screens: pages.len(),
+        screens: pages.iter().map(|page| page.id.clone()).collect(),
         notes: files.notes,
     }
 }

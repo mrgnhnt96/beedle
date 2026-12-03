@@ -36,6 +36,19 @@ cargo install --path cli
 cargo test --manifest-path cli/Cargo.toml
 ```
 
+`beedle preview` uses the installed ultrahand plugin's canvas, which changes on its own schedule.
+After updating either one, run the check that builds the Spotter site with the installed
+ultrahand:
+
+```sh
+cargo test --manifest-path cli/Cargo.toml --test preview_cli
+```
+
+It prints `SKIPPED` when ultrahand isn't installed. At run time, `beedle preview` checks the
+canvas for every part it relies on before building and checks the page it builds. A mismatch or a
+build warning stops it with `PREVIEW BROKEN` (exit code 3), names what changed, and leaves no page
+to publish.
+
 ## License
 
 [MIT](LICENSE)
