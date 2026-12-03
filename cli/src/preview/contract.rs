@@ -48,11 +48,16 @@ const NEEDS: &[(&str, &str, &str)] = &[
     ("the config's initialPreset", "initialPreset", "canvas.html"),
     ("the config's limits", "limits", "canvas.html"),
     ("the config's device", "cfg.device", "canvas.html"),
+    ("the config's title", "cfg.title", "canvas.html"),
+    ("the config's platform", "cfg.platform", "canvas.html"),
+    ("the config's presets", "cfg.presets", "canvas.html"),
+    ("a preset's frame", "p.frame", "canvas.html"),
     ("a preset's window", "p.window", "canvas.html"),
     ("the build's --head option", "opt.head", "build.mjs"),
     ("the build's --screen option", "opt.screen", "build.mjs"),
     ("the build's --config option", "opt.config", "build.mjs"),
     ("the build's --out option", "opt.out", "build.mjs"),
+    ("the build's --title option", "opt.title", "build.mjs"),
 ];
 
 /// How every contract failure starts, so the skill and a reader can't miss it. Exit code 3.

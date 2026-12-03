@@ -224,8 +224,9 @@ fn fake_canvas(dir: &Path, drop: &str) {
     let canvas = dir.join("shared/canvas");
     fs::create_dir_all(&canvas).unwrap();
     let runtime = "'uh-screen' uh-config ultrahandSetup [data-screen] [data-nav] container: screen \
-                   data-scheme toast: minTarget extraChecks initialPreset limits cfg.device p.window";
-    let build = "opt.head opt.screen opt.config opt.out";
+                   data-scheme toast: minTarget extraChecks initialPreset limits cfg.device p.window \
+                   cfg.title cfg.platform cfg.presets p.frame";
+    let build = "opt.head opt.screen opt.config opt.out opt.title";
     fs::write(canvas.join("canvas.html"), runtime.replace(drop, "")).unwrap();
     fs::write(canvas.join("build.mjs"), build.replace(drop, "")).unwrap();
     fs::create_dir_all(dir.join(".claude-plugin")).unwrap();
@@ -253,6 +254,25 @@ fn a_canvas_missing_a_part_fails_loudly_and_names_it() {
         "{error}"
     );
     assert!(error.contains("window.ultrahandSetup is missing from shared/canvas/canvas.html"));
+}
+
+#[test]
+fn each_config_name_the_preview_sets_is_checked() {
+    for (name, what) in [
+        ("cfg.title", "the config's title"),
+        ("cfg.platform", "the config's platform"),
+        ("cfg.presets", "the config's presets"),
+        ("p.frame", "a preset's frame"),
+        ("opt.title", "the build's --title option"),
+    ] {
+        let dir = tempfile::tempdir().unwrap();
+        fake_canvas(dir.path(), name);
+        let error = contract::check_canvas(dir.path()).unwrap_err();
+        assert!(
+            error.contains(&format!("{what} is missing")),
+            "{name}: {error}"
+        );
+    }
 }
 
 #[test]
