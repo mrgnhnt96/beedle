@@ -1,6 +1,7 @@
 //! Builds the Spotter site with the ultrahand plugin installed on this machine, so a change to
 //! either side that breaks the preview fails here. Run it after updating ultrahand or beedle:
-//! `cargo test --test preview_cli`.
+//! `cargo test --test preview_cli`. Without ultrahand installed it fails; on a machine that
+//! has no ultrahand on purpose, such as CI, set `BEEDLE_SKIP_ULTRAHAND=1`.
 
 use std::path::PathBuf;
 use std::process::Command;
@@ -25,9 +26,15 @@ fn installed_ultrahand() -> Option<PathBuf> {
 
 #[test]
 fn spotter_builds_with_the_installed_ultrahand() {
-    let Some(ultrahand) = installed_ultrahand() else {
-        eprintln!("SKIPPED: no ultrahand plugin installed, so the preview contract wasn't checked");
+    if std::env::var_os("BEEDLE_SKIP_ULTRAHAND").is_some_and(|value| value == "1") {
+        eprintln!("SKIPPED: BEEDLE_SKIP_ULTRAHAND=1, so the preview contract wasn't checked");
         return;
+    }
+    let Some(ultrahand) = installed_ultrahand() else {
+        panic!(
+            "No ultrahand plugin is installed, so the preview contract can't be checked. \
+             Install ultrahand, or set BEEDLE_SKIP_ULTRAHAND=1 on a machine without it"
+        );
     };
     let out = tempfile::tempdir().unwrap();
     let run = Command::new(env!("CARGO_BIN_EXE_beedle"))
