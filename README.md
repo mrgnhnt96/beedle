@@ -26,7 +26,7 @@ cargo install --path cli
 - `review/SKILL.md`: the `beedle-review` skill, which starts a review and returns its findings
 - `review/method.md`, `review/checklist.md`: how a reviewer works and every check. Only reviewers load these
 - `review/round.md`: how each round is reviewed
-- `cli/`: the Rust binary, `beedle audit` for the audit and `beedle review` to start a fresh reviewer
+- `cli/`: the Rust binary, `beedle audit` for the audit, `beedle review` to start a fresh reviewer, and `beedle preview` to show the built site in ultrahand's canvas
 - `reference/`: page types, message, SEO, a small theme, and the sources behind the rules
 - `tests/fixtures/`: Spotter, a made-up product used as a test site
 

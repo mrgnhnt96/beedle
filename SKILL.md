@@ -117,10 +117,36 @@ Start it yourself, without being asked. You can't review your own page fairly: y
 meant to build. Follow [review/round.md](review/round.md). In short, write the brief, run
 `beedle review --brief <brief> --add-dir <project>` in the background, then act on the findings. Don't publish, deploy or call the page done before this.
 
-## 8. Report
+## 8. Show the page in ultrahand
+
+When the ultrahand plugin is installed (its `ultrahand:` skills are in your skills list), show the
+built site in ultrahand's canvas, the resizable frame its designs are shown in. The owner can try
+the page from phone to wide desktop, in light and dark and at 200% text, click between its pages,
+and leave notes on it:
+
+```sh
+beedle preview --dir <built site>
+```
+
+Pass the same `--exclude` options as the audit. It turns every page into a canvas screen, writes
+`index.html` to a new folder and prints the path. Publish that file as an artifact with
+`publish_files` (`as: "index.html"`), a title, the icon `web`, and the capabilities `{ "db": {} }`
+so the owner's notes are saved where you can read them. In later rounds, republish to the same
+artifact so the link and the notes stay.
+
+Each `note:` line it prints is a way the preview differs from the live page, such as scripts that
+don't run or a remote image an artifact can't load. Pass them on with the link. The preview is
+for looking: the audit and the review still check the built site.
+
+When the owner says they left notes, read the artifact's `uh-notes` collection. Each note names
+the screen, the frame size and the element, and a change it asks for starts a new round.
+
+Without ultrahand, skip this step. If `beedle preview` fails, say so in the report.
+
+## 9. Report
 
 Say what you built, the type and state, the verdict, and what the review found, fixed and left
-open, with its cost.
+open, with its cost. Give the preview link if you made one.
 
 If the verdict is *Can't ship until a person acts*, lead with that: the page isn't ready, who must
 do what, and what the next round will check once they have. Never soften it to "nearly done".
@@ -130,7 +156,7 @@ and the Rich Results Test on the deployed page.
 
 Do not deploy unless the user asks.
 
-## 9. Learn
+## 10. Learn
 
 When the owner corrects the result or states a lasting preference, add one line to the project's
 `design/LESSONS.md` (create it if needed). If the correction shows these rules are wrong for every
