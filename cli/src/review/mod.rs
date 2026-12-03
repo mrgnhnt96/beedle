@@ -1,7 +1,7 @@
 mod child_env;
 mod launcher;
 mod report;
-mod serve;
+pub(crate) mod serve;
 mod site_checks;
 #[cfg(test)]
 mod tests;

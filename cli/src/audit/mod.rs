@@ -1,5 +1,5 @@
 mod checks;
-mod html;
+pub(crate) mod html;
 mod images;
 mod links;
 #[cfg(test)]
@@ -182,7 +182,7 @@ fn is_excluded(page: &str, exclude: &[String]) -> bool {
     })
 }
 
-fn read_pages(dir: &Path, exclude: &[String]) -> Result<Vec<(String, String)>, String> {
+pub(crate) fn read_pages(dir: &Path, exclude: &[String]) -> Result<Vec<(String, String)>, String> {
     let mut names = Vec::new();
     walk(dir, dir, &mut names).map_err(|error| format!("can't read {}: {error}", dir.display()))?;
     names.retain(|page| !is_excluded(page, exclude));

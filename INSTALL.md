@@ -15,7 +15,7 @@ beedle is a pair of Claude Code skills. `beedle` builds or changes landing pages
    ```
    cargo install --path ~/.claude/skills/beedle/cli
    ```
-   From the repo, that's `cargo install --path cli`. It puts `beedle` in `~/.cargo/bin`, so add that folder to the PATH if `command -v beedle` finds nothing. It has `audit` and `review` subcommands and reads the rule files from `~/.claude/skills/beedle`, or from the folder given with `--skill-dir`.
+   From the repo, that's `cargo install --path cli`. It puts `beedle` in `~/.cargo/bin`, so add that folder to the PATH if `command -v beedle` finds nothing. It has `audit`, `review` and `preview` subcommands and reads the rule files from `~/.claude/skills/beedle`, or from the folder given with `--skill-dir`.
 3. Start a new Claude Code session. Check that `beedle` and `beedle-review` are in the skills list.
 
 ## What it needs
@@ -25,6 +25,7 @@ beedle is a pair of Claude Code skills. `beedle` builds or changes landing pages
 | Claude Code | Both skills run in it |
 | Rust (cargo) | Building the `beedle` CLI in `cli/` and putting it on the PATH |
 | The `claude` CLI on PATH | `beedle review` runs each review as a headless session (`claude -p`) |
+| The ultrahand plugin and Node.js (optional) | `beedle preview` builds the page shown to the owner with ultrahand's canvas. Without them, there is no preview |
 | Node.js with `npx` (optional) | The performance, links and accessibility pass. Without it, that pass is listed under *Not checked* |
 
 ## Updating
