@@ -1,6 +1,6 @@
 [package]
 name = "beedle"
-version = "0.1.0"
+version = "0.1.1"
 edition = "2024"
 description = "Audits a built marketing site and reviews it in a lean headless Claude"
 license = "MIT"
